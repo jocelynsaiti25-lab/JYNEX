@@ -17,6 +17,7 @@ public class Auditoria : Entity<int>
     public const string CrearUsuario = "CREAR USUARIO";
     public const string ReasignarContrasenia = "REASIGNAR CONTRASEÑA";
     public const string EditarMedicamento = "EDITAR MEDICAMENTO";
+    public const string EliminarUsuario = "ELIMINAR USUARIO";
 
     /// <summary>Nombres reales de las tablas (columna tabla_afectada).</summary>
     public const string TablaUsuario = "usuario";

@@ -32,4 +32,8 @@ public interface IUsuarioRepository
 
     /// <summary>HU-05: UPDATE del hash de la contraseña. Queda confirmado con IUnitOfWork.GuardarCambiosAsync.</summary>
     Task ActualizarContraseniaAsync(Usuario usuario, CancellationToken cancellationToken);
+
+    Task<int> ContarAdministradoresActivosAsync(CancellationToken cancellationToken);
+
+    Task DesactivarAsync(Usuario usuario, CancellationToken cancellationToken);
 }

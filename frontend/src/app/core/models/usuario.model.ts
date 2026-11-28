@@ -58,3 +58,10 @@ export const ROLES = [
   { id: 1, nombre: 'Administrador' },
   { id: 2, nombre: 'Empleado' },
 ] as const;
+
+export interface EliminarUsuarioResponse {
+  idUsuario: number;
+  nombreUsuario: string;
+  nombreCompleto: string;
+  sesionesCerradas: number;
+}

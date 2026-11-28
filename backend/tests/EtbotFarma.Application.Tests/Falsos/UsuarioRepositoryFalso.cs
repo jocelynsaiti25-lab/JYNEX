@@ -49,10 +49,21 @@ public sealed class UsuarioRepositoryFalso : IUsuarioRepository
     {
         UltimaBusqueda = nombreUsuarioContiene;
         IReadOnlyList<Usuario> resultado = Usuarios
-            .Where(u => nombreUsuarioContiene is null
-                || u.NombreUsuario.Contains(nombreUsuarioContiene, StringComparison.OrdinalIgnoreCase))
+            .Where(u => u.Activo && (nombreUsuarioContiene is null
+                || u.NombreUsuario.Contains(nombreUsuarioContiene, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(u => u.Nombre).ThenBy(u => u.Apellidos).ThenBy(u => u.NombreUsuario)
             .ToList();
         return Task.FromResult(resultado);
+    }
+
+    public List<Usuario> Desactivados { get; } = [];
+
+    public Task<int> ContarAdministradoresActivosAsync(CancellationToken cancellationToken)
+        => Task.FromResult(Usuarios.Count(u => u.Activo && u.IdRol == Rol.Administrador));
+
+    public Task DesactivarAsync(Usuario usuario, CancellationToken cancellationToken)
+    {
+        Desactivados.Add(usuario);
+        return Task.CompletedTask;
     }
 }

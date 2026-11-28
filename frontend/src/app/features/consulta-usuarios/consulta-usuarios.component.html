@@ -35,6 +35,14 @@
     </div>
   </div>
 
+  @if (usuarioEliminado(); as mensaje) {
+    <app-alerta tipo="exito" [cerrable]="true" (cerrar)="cerrarAvisos()">{{ mensaje }}</app-alerta>
+  }
+
+  @if (errorEliminacion(); as mensaje) {
+    <app-alerta tipo="error" titulo="No se pudo eliminar" [cerrable]="true" (cerrar)="cerrarAvisos()">{{ mensaje }}</app-alerta>
+  }
+
   @if (cargando()) {
     <!-- Escenario 11 -->
     <p class="estado-carga" role="status">
@@ -94,6 +102,15 @@
                   <span class="icono" aria-hidden="true">lock_reset</span>
                   Reasignar contraseña
                 </a>
+                <button
+                  type="button"
+                  class="boton boton--texto"
+                  (click)="pedirEliminar(usuario)"
+                  [attr.aria-label]="'Eliminar a ' + usuario.nombreUsuario"
+                >
+                  <span class="icono" aria-hidden="true">delete</span>
+                  Eliminar
+                </button>
               </td>
             </tr>
           }
@@ -101,4 +118,20 @@
       </table>
     </div>
   }
+
+  <app-confirmacion
+    [abierta]="usuarioAEliminar() !== null"
+    titulo="Eliminar usuario"
+    textoConfirmar="Eliminar"
+    tipo="peligro"
+    icono="delete"
+    [procesando]="eliminando()"
+    (confirmar)="confirmarEliminar()"
+    (cancelar)="cancelarEliminar()"
+  >
+    <p>
+      ¿Seguro que quieres eliminar a <strong>{{ usuarioAEliminar()?.nombreCompleto }}</strong>
+      ({{ usuarioAEliminar()?.nombreUsuario }})? Ya no podrá iniciar sesión. Sus movimientos se conservarán en la bitácora.
+    </p>
+  </app-confirmacion>
 </div>

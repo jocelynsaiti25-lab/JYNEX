@@ -94,7 +94,8 @@ public sealed class UsuarioRepository(ConexionMySql conexion) : IUsuarioReposito
             SELECT {ColumnasUsuarioYRol}
             FROM usuario u
             INNER JOIN rol r ON r.id_rol = u.id_rol
-            WHERE @busqueda IS NULL OR u.nombre_usuario LIKE CONCAT('%', @busqueda, '%')
+            WHERE u.activo = TRUE
+              AND (@busqueda IS NULL OR u.nombre_usuario LIKE CONCAT('%', @busqueda, '%'))
             ORDER BY u.nombre, u.apellidos, u.nombre_usuario;
             """;
 
@@ -138,6 +139,25 @@ public sealed class UsuarioRepository(ConexionMySql conexion) : IUsuarioReposito
 
         await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
         comando.Parameters.AddWithValue("@contraseniaHash", usuario.ContraseniaHash);
+        comando.Parameters.AddWithValue("@idUsuario", usuario.Id);
+        await comando.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task<int> ContarAdministradoresActivosAsync(CancellationToken cancellationToken)
+    {
+        const string sql = "SELECT COUNT(*) FROM usuario WHERE id_rol = @idRol AND activo = TRUE;";
+
+        await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
+        comando.Parameters.AddWithValue("@idRol", Rol.Administrador);
+
+        return Convert.ToInt32(await comando.ExecuteScalarAsync(cancellationToken));
+    }
+
+    public async Task DesactivarAsync(Usuario usuario, CancellationToken cancellationToken)
+    {
+        const string sql = "UPDATE usuario SET activo = FALSE WHERE id_usuario = @idUsuario;";
+
+        await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
         comando.Parameters.AddWithValue("@idUsuario", usuario.Id);
         await comando.ExecuteNonQueryAsync(cancellationToken);
     }

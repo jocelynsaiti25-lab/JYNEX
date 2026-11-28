@@ -149,8 +149,8 @@ const navegador = await chromium.launch();
     respuestasApi.length > 0 && respuestasApi.every((r) => !/contrasenia|hash"|AQAAAA|Farmacia#2026/i.test(r)));
 
   // Escenario 14: solo lectura
-  const acciones = await pagina.getByRole('button', { name: /editar|desactivar|eliminar|borrar/i }).count();
-  revisar('14a. No hay opciones para editar, desactivar ni eliminar', acciones === 0);
+  const acciones = await pagina.getByRole('button', { name: /editar|desactivar|borrar/i }).count();
+  revisar('14a. No hay opciones para editar ni desactivar', acciones === 0);
   revisar('14b. Consultar y buscar no modificó ninguna cuenta', consultar('SELECT COUNT(*) FROM usuario') === usuariosAntes);
 
   // Escenario 11: indicador de carga (la API tarda 1.5 s)
