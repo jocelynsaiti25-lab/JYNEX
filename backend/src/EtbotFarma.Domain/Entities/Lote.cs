@@ -1,3 +1,5 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using EtbotFarma.Domain.Common;
 using EtbotFarma.Domain.Enums;
@@ -15,6 +17,7 @@ public class Lote : Entity<int>
     public string NumeroLote { get; private set; } = string.Empty;
     public DateOnly FechaCaducidad { get; private set; }
     public int Stock { get; private set; }
+    public bool Activo { get; private set; } = true;
     public DateOnly FechaEntrada { get; private set; }
 
     private Lote() { }
@@ -120,6 +123,29 @@ public class Lote : Entity<int>
         return cantidadRetirada;
     }
 
+    public int Eliminar()
+    {
+        if (!Activo)
+        {
+            throw new DomainException("El lote ya está eliminado.");
+        }
+
+        var unidades = Stock;
+        Stock = 0;
+        Activo = false;
+        return unidades;
+    }
+
+    public string DatosParaAuditoria(int unidades) => JsonSerializer.Serialize(new
+    {
+        numeroLote = NumeroLote,
+        fechaCaducidad = FechaCaducidad.ToString("yyyy-MM-dd"),
+        unidades,
+        activo = Activo
+    }, OpcionesJson);
+
+    private static readonly JsonSerializerOptions OpcionesJson = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     public const string MensajeNoElegible = "El lote ya no es elegible.";
 
     public static Lote Reconstruir(
@@ -128,10 +154,12 @@ public class Lote : Entity<int>
         string numeroLote,
         DateOnly fechaCaducidad,
         int stock,
-        DateOnly fechaEntrada)
+        DateOnly fechaEntrada,
+        bool activo = true)
     {
         return new Lote
         {
+            Activo = activo,
             Id = id,
             IdMedicamento = idMedicamento,
             NumeroLote = numeroLote,

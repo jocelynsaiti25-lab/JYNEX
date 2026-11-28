@@ -71,6 +71,16 @@ public class Medicamento : Entity<int>
     /// <summary>
     /// HU-11 escenario 1: define o edita el umbral de stock mínimo del medicamento.
     /// </summary>
+    public void Eliminar()
+    {
+        if (!Activo)
+        {
+            throw new DomainException("El medicamento ya está eliminado.");
+        }
+
+        Activo = false;
+    }
+
     public void ActualizarStockMinimo(int nuevoStockMinimo)
     {
         if (nuevoStockMinimo < 0)

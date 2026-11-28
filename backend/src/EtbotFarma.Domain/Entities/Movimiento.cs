@@ -83,6 +83,42 @@ public class Movimiento : Entity<int>
         return movimiento;
     }
 
+    public static Movimiento CrearBajaPorEliminacion(
+        int idMedicamento,
+        int idUsuario,
+        IReadOnlyCollection<(int IdLote, int Cantidad)> lotes,
+        string motivo,
+        DateTime fechaUtc)
+    {
+        var motivoNormalizado = motivo?.Trim() ?? string.Empty;
+
+        if (motivoNormalizado.Length == 0)
+            throw new DomainException("El motivo es obligatorio.");
+
+        if (motivoNormalizado.Length > LongitudMaximaMotivo)
+            throw new DomainException("El motivo no puede tener más de 200 caracteres.");
+
+        if (lotes.Count == 0 || lotes.Any(lote => lote.Cantidad <= 0))
+            throw new DomainException("Una baja debe tener una cantidad mayor a 0.");
+
+        var movimiento = new Movimiento
+        {
+            Tipo = TipoBaja,
+            IdMedicamento = idMedicamento,
+            IdUsuario = idUsuario,
+            CantidadTotal = lotes.Sum(lote => lote.Cantidad),
+            Motivo = motivoNormalizado,
+            Fecha = fechaUtc
+        };
+
+        foreach (var lote in lotes)
+        {
+            movimiento._detalles.Add(DetalleMovimiento.Crear(idMedicamento, lote.IdLote, lote.Cantidad));
+        }
+
+        return movimiento;
+    }
+
     private static Movimiento CrearEntrada(
         int idMedicamento,
         int idLote,

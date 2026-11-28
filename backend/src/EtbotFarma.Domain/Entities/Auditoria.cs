@@ -18,10 +18,13 @@ public class Auditoria : Entity<int>
     public const string ReasignarContrasenia = "REASIGNAR CONTRASEÑA";
     public const string EditarMedicamento = "EDITAR MEDICAMENTO";
     public const string EliminarUsuario = "ELIMINAR USUARIO";
+    public const string EliminarMedicamento = "ELIMINAR MEDICAMENTO";
+    public const string EliminarLote = "ELIMINAR LOTE";
 
     /// <summary>Nombres reales de las tablas (columna tabla_afectada).</summary>
     public const string TablaUsuario = "usuario";
     public const string TablaMedicamento = "medicamento";
+    public const string TablaLote = "lote";
 
     public int IdUsuario { get; private set; }
     public string Accion { get; private set; } = string.Empty;

@@ -31,6 +31,13 @@ if [ "$tieneCorreo" = "0" ]; then
   mysql -h127.0.0.1 -uroot -proot < database/migracion_correo_usuario.sql
 fi
 
+# HU-17: si la tabla lote existía sin la columna activo, se agrega (los lotes actuales quedan activos)
+tieneActivoLote=$(mysql -h127.0.0.1 -uroot -proot -N -e "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='etbotfarma' AND table_name='lote' AND column_name='activo'" 2>/dev/null || echo 1)
+if [ "$tieneActivoLote" = "0" ]; then
+  echo "==> Agregando activo a la tabla lote"
+  mysql -h127.0.0.1 -uroot -proot < database/migracion_activo_lote.sql
+fi
+
 echo "==> Restaurando paquetes del backend"
 dotnet restore backend/EtbotFarma.slnx
 

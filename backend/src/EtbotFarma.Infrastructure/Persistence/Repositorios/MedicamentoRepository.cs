@@ -281,4 +281,13 @@ public sealed class MedicamentoRepository(ConexionMySql conexion) : IMedicamento
 
         await comando.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    public async Task DesactivarAsync(int idMedicamento, CancellationToken cancellationToken)
+    {
+        const string sql = "UPDATE medicamento SET activo = FALSE WHERE id_medicamento = @idMedicamento;";
+
+        await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
+        comando.Parameters.AddWithValue("@idMedicamento", idMedicamento);
+        await comando.ExecuteNonQueryAsync(cancellationToken);
+    }
 }

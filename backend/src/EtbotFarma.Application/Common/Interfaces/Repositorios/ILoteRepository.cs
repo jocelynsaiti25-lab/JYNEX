@@ -30,4 +30,8 @@ public interface ILoteRepository
     Task<IReadOnlyList<Lote>> ObtenerTodosOrdenadosPorCaducidadAsync(CancellationToken cancellationToken);
 
     Task<bool> DescontarStockAsync(int idLote, int cantidad, CancellationToken cancellationToken);
+
+    Task DesactivarAsync(int idLote, CancellationToken cancellationToken);
+
+    Task DesactivarDeMedicamentoAsync(int idMedicamento, CancellationToken cancellationToken);
 }

@@ -112,6 +112,7 @@ CREATE TABLE IF NOT EXISTS lote (
     numero_lote VARCHAR(50) NOT NULL,
     fecha_caducidad DATE NOT NULL,
     stock INT NOT NULL DEFAULT 0,
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
     fecha_entrada DATE NOT NULL,
     UNIQUE (id_medicamento, numero_lote),
     UNIQUE uq_lote_medicamento (id_lote, id_medicamento),

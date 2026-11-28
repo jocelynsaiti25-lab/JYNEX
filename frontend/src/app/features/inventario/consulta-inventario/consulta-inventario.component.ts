@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ResultadoBaja } from '../../../core/models/baja-lote.model';
+import { ObjetivoEliminacion, ResultadoEliminacion } from '../../../core/models/eliminacion-inventario.model';
 import { ItemInventario } from '../../../core/models/inventario.model';
 import { MedicamentoAgotado } from '../../../core/models/medicamento-agotado.model';
 import { InventarioService } from '../../../core/services/inventario.service';
@@ -9,6 +10,7 @@ import { SesionService } from '../../../core/services/sesion.service';
 import { AlertaComponent } from '../../../shared/components/alerta/alerta.component';
 import { EstadoSemaforo, SemaforoComponent } from '../../../shared/components/semaforo/semaforo.component';
 import { BajaLoteComponent, puedeDarseDeBaja } from '../../baja-lotes/baja-lote.component';
+import { EliminarInventarioComponent } from '../../eliminacion-inventario/eliminar-inventario.component';
 
 export type FiltroSemaforo = 'Todos' | 'Rojo' | 'Amarillo' | 'Verde';
 
@@ -22,7 +24,7 @@ const ETIQUETAS_FILTRO: Record<FiltroSemaforo, string> = {
 @Component({
   selector: 'app-consulta-inventario',
   standalone: true,
-  imports: [RouterLink, SemaforoComponent, AlertaComponent, BajaLoteComponent],
+  imports: [RouterLink, SemaforoComponent, AlertaComponent, BajaLoteComponent, EliminarInventarioComponent],
   templateUrl: './consulta-inventario.component.html',
   styleUrl: './consulta-inventario.component.scss',
 })
@@ -41,6 +43,8 @@ export class ConsultaInventarioComponent implements OnInit {
   readonly loteEnBaja = signal<ItemInventario | null>(null);
   readonly resultadoBaja = signal<ResultadoBaja | null>(null);
   readonly puedeDarseDeBaja = puedeDarseDeBaja;
+  readonly objetivoEliminacion = signal<ObjetivoEliminacion | null>(null);
+  readonly resultadoEliminacion = signal<ResultadoEliminacion | null>(null);
 
   readonly terminoBusqueda = signal('');
   readonly filtroSemaforo = signal<FiltroSemaforo>('Todos');
@@ -150,6 +154,41 @@ export class ConsultaInventarioComponent implements OnInit {
 
   cancelarBaja(): void {
     this.loteEnBaja.set(null);
+  }
+
+  iniciarEliminacionLote(item: ItemInventario): void {
+    this.resultadoEliminacion.set(null);
+    this.objetivoEliminacion.set({
+      tipo: 'lote',
+      item,
+      lotes: 1,
+      unidades: item.existencias,
+      lotesCaducados: item.estaCaducado ? 1 : 0,
+    });
+  }
+
+  iniciarEliminacionMedicamento(item: ItemInventario): void {
+    const lotes = this.itemsInventario().filter(
+      (fila) => fila.idMedicamento === item.idMedicamento && fila.idLote !== null,
+    );
+    this.resultadoEliminacion.set(null);
+    this.objetivoEliminacion.set({
+      tipo: 'medicamento',
+      item,
+      lotes: lotes.length,
+      unidades: lotes.reduce((total, fila) => total + fila.existencias, 0),
+      lotesCaducados: lotes.filter((fila) => fila.estaCaducado).length,
+    });
+  }
+
+  terminarEliminacion(resultado: ResultadoEliminacion): void {
+    this.objetivoEliminacion.set(null);
+    this.resultadoEliminacion.set(resultado);
+    this.cargarInventario();
+  }
+
+  cancelarEliminacion(): void {
+    this.objetivoEliminacion.set(null);
   }
 
   actualizarBusqueda(valor: string): void {

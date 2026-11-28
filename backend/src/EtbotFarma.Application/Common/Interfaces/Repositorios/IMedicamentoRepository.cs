@@ -47,4 +47,6 @@ public interface IMedicamentoRepository
 
     /// <summary>HU-09 escenarios 1 y 9: guarda los datos descriptivos editados conservando el id_medicamento.</summary>
     Task ActualizarAsync(Medicamento medicamento, CancellationToken cancellationToken);
+
+    Task DesactivarAsync(int idMedicamento, CancellationToken cancellationToken);
 }
