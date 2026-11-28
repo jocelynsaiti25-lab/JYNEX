@@ -36,6 +36,7 @@ public sealed class LoteRepositoryFalso : ILoteRepository
             Lotes.Where(l => l.Activo && l.IdMedicamento == idMedicamento)
                 .OrderBy(l => l.FechaCaducidad)
                 .ThenBy(l => l.Id)
+                .Select(Copiar)
                 .ToList());
 
     public Task<IReadOnlyList<Lote>> ObtenerTodosOrdenadosPorCaducidadAsync(CancellationToken cancellationToken)
