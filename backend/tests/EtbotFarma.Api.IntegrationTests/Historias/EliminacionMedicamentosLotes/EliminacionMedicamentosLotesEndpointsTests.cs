@@ -104,6 +104,18 @@ public class EliminacionMedicamentosLotesEndpointsTests(ApiConMySql api) : IClas
         return Convert.ToString(await comando.ExecuteScalarAsync()) ?? string.Empty;
     }
 
+    private async Task EjecutarAsync(string sql, int id)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        var conexion = scope.ServiceProvider.GetRequiredService<ConexionMySql>();
+        await using (var comando = await conexion.CrearComandoAsync(sql, CancellationToken.None))
+        {
+            comando.Parameters.AddWithValue("@id", id);
+            await comando.ExecuteNonQueryAsync();
+        }
+        await conexion.GuardarCambiosAsync(CancellationToken.None);
+    }
+
     private Task<HttpResponseMessage> EliminarLoteAsync(int idLote, string? cookie, string? motivo = Motivo)
         => EnviarAsync(HttpMethod.Post, $"/api/inventario/lotes/{idLote}/eliminacion", cookie, new { motivo });
 
@@ -137,8 +149,8 @@ public class EliminacionMedicamentosLotesEndpointsTests(ApiConMySql api) : IClas
         var idLoteB = await AgregarLoteAsync(admin, idMedicamento, "L-B", 5);
         var idLoteC = await AgregarLoteAsync(admin, idMedicamento, "L-C", 3);
         var idLoteD = await AgregarLoteAsync(admin, idMedicamento, "L-D", 2);
-        await ConsultarAsync("UPDATE lote SET stock = 0 WHERE id_lote = @id;", idLoteC);
-        await ConsultarAsync("UPDATE lote SET fecha_caducidad = '2000-01-01' WHERE id_lote = @id;", idLoteB);
+        await EjecutarAsync("UPDATE lote SET stock = 0 WHERE id_lote = @id;", idLoteC);
+        await EjecutarAsync("UPDATE lote SET fecha_caducidad = '2000-01-01' WHERE id_lote = @id;", idLoteB);
         await EliminarLoteAsync(idLoteD, admin);
 
         var respuesta = await ResumenAsync(idMedicamento, admin);
@@ -223,7 +235,7 @@ public class EliminacionMedicamentosLotesEndpointsTests(ApiConMySql api) : IClas
     {
         var admin = await IniciarSesionAdminAsync();
         var (idMedicamento, idLote) = await CrearMedicamentoAsync(admin, 7);
-        await ConsultarAsync("UPDATE lote SET fecha_caducidad = '2000-01-01' WHERE id_lote = @id;", idLote);
+        await EjecutarAsync("UPDATE lote SET fecha_caducidad = '2000-01-01' WHERE id_lote = @id;", idLote);
 
         var respuesta = await EliminarLoteAsync(idLote, admin);
 
