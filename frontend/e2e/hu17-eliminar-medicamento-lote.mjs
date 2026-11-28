@@ -175,19 +175,8 @@ const navegador = await chromium.launch();
   revisar('5e. El medicamento sigue activo', activoMed(idLotes) === '1');
   await pagina.screenshot({ path: `${CARPETA}/hu17-4-lote-eliminado.png`, fullPage: true });
 
-  await filaDe(pagina, LOTE_C).getByRole('button', { name: /Eliminar el lote/ }).click();
-  const dialogoSinStock = dialogoMotivo(pagina, 'Eliminar lote');
-  await dialogoSinStock.waitFor({ timeout: 5000 });
-  const textoSinStock = await dialogoSinStock.innerText();
-  revisar('6a. Un lote caducado sin unidades avisa que no se registrará baja',
-    textoSinStock.includes('No hay unidades') && (await pagina.locator('#nombre-eliminacion').count()) === 0);
-  await pagina.locator('#motivo-eliminacion').fill('Lote vacío y caducado');
-  await dialogoSinStock.getByRole('button', { name: 'Continuar' }).click();
-  await dialogoConfirmar(pagina, '¿Eliminar el lote?').getByRole('button', { name: 'Eliminar' }).click();
-  revisar('6b. Se elimina sin crear movimiento',
-    await aparece(pagina, 'Lote eliminado')
-    && activoLote(LOTE_C) === '0'
-    && bajasDe(idLotes) === 1);
+  revisar('6. Un lote sin unidades no se ofrece en el inventario',
+    (await filaDe(pagina, LOTE_C).count()) === 0 && activoLote(LOTE_C) === '1');
 
   await contexto.close();
 }
@@ -227,8 +216,9 @@ const navegador = await chromium.launch();
   await pagina.screenshot({ path: `${CARPETA}/hu17-6-medicamento-eliminado.png`, fullPage: true });
 
   await abrirInventario(pagina, NOMBRE_VACIO);
-  await filaDe(pagina, LOTE_V).waitFor({ timeout: 10000 });
-  await filaDe(pagina, LOTE_V).getByRole('button', { name: /Eliminar el medicamento/ }).click();
+  const filaVacia = pagina.getByRole('row').filter({ hasText: NOMBRE_VACIO });
+  await filaVacia.waitFor({ timeout: 10000 });
+  await filaVacia.getByRole('button', { name: /Eliminar el medicamento/ }).click();
   await dialogoMotivo(pagina, 'Eliminar medicamento').waitFor({ timeout: 5000 });
   revisar('9. Un medicamento sin unidades también exige escribir el nombre',
     (await pagina.locator('#nombre-eliminacion').count()) === 1);
@@ -237,7 +227,8 @@ const navegador = await chromium.launch();
   await dialogoMotivo(pagina, 'Eliminar medicamento').getByRole('button', { name: 'Continuar' }).click();
   await dialogoConfirmar(pagina, '¿Eliminar el medicamento?').getByRole('button', { name: 'Eliminar' }).click();
   revisar('10. Sin unidades se elimina sin crear movimiento',
-    await aparece(pagina, 'Medicamento eliminado') && activoMed(idVacio) === '0' && bajasDe(idVacio) === 0);
+    await aparece(pagina, 'Medicamento eliminado') && activoMed(idVacio) === '0' && activoLote(LOTE_V) === '0'
+    && bajasDe(idVacio) === 0);
 
   await pagina.goto(`${URL}/bitacora`);
   await pagina.locator('#filtro-medicamento').waitFor({ timeout: 10000 });
