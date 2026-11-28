@@ -126,6 +126,50 @@ public class EliminacionMedicamentosLotesEndpointsTests(ApiConMySql api) : IClas
         return await respuesta.Content.ReadFromJsonAsync<JsonElement>();
     }
 
+    private Task<HttpResponseMessage> ResumenAsync(int idMedicamento, string? cookie)
+        => EnviarAsync(HttpMethod.Get, $"/api/inventario/medicamentos/{idMedicamento}/resumen-eliminacion", cookie);
+
+    [Fact]
+    public async Task El_resumen_cuenta_los_lotes_activos_incluso_sin_existencias_y_coincide_con_lo_que_se_elimina()
+    {
+        var admin = await IniciarSesionAdminAsync();
+        var (idMedicamento, _) = await CrearMedicamentoAsync(admin, 10);
+        var idLoteB = await AgregarLoteAsync(admin, idMedicamento, "L-B", 5);
+        var idLoteC = await AgregarLoteAsync(admin, idMedicamento, "L-C", 3);
+        var idLoteD = await AgregarLoteAsync(admin, idMedicamento, "L-D", 2);
+        await ConsultarAsync("UPDATE lote SET stock = 0 WHERE id_lote = @id;", idLoteC);
+        await ConsultarAsync("UPDATE lote SET fecha_caducidad = '2000-01-01' WHERE id_lote = @id;", idLoteB);
+        await EliminarLoteAsync(idLoteD, admin);
+
+        var respuesta = await ResumenAsync(idMedicamento, admin);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var resumen = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(3, resumen.GetProperty("lotesActivos").GetInt32());
+        Assert.Equal(15, resumen.GetProperty("unidadesTotales").GetInt32());
+        Assert.Equal(1, resumen.GetProperty("lotesCaducados").GetInt32());
+
+        var eliminacion = await EliminarMedicamentoAsync(idMedicamento, admin);
+        var eliminado = await eliminacion.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(resumen.GetProperty("lotesActivos").GetInt32(), eliminado.GetProperty("lotesEliminados").GetInt32());
+        Assert.Equal(resumen.GetProperty("unidadesTotales").GetInt32(), eliminado.GetProperty("unidadesDadasDeBaja").GetInt32());
+        Assert.Equal("0", await ConsultarAsync("SELECT COUNT(*) FROM lote WHERE id_medicamento = @id AND activo = TRUE;", idMedicamento));
+        Assert.Equal(2, (await BajasEnBitacoraAsync(admin, idMedicamento)).GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task El_resumen_pide_sesion_y_responde_404_y_400()
+    {
+        var admin = await IniciarSesionAdminAsync();
+        var (idMedicamento, _) = await CrearMedicamentoAsync(admin, 10);
+        await EliminarMedicamentoAsync(idMedicamento, admin);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await ResumenAsync(1, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ResumenAsync(987654, admin)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ResumenAsync(idMedicamento, admin)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ResumenAsync(0, admin)).StatusCode);
+    }
+
     [Fact]
     public async Task Sin_sesion_responde_401()
     {

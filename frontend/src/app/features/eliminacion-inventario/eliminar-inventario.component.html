@@ -5,6 +5,7 @@
     textoConfirmar="Continuar"
     tipo="peligro"
     icono="delete"
+    [confirmarDeshabilitado]="!listo()"
     (confirmar)="continuar()"
     (cancelar)="cancelar()"
   >
@@ -16,30 +17,43 @@
       }
     </p>
 
-    <div class="eliminar__avisos" role="note">
-      @if (esMedicamento()) {
-        <p>
-          Se eliminarán el medicamento y sus {{ objetivo.lotes }}
-          {{ objetivo.lotes === 1 ? 'lote' : 'lotes' }}. Dejarán de verse en el sistema.
-        </p>
-      } @else {
-        <p>El lote dejará de verse en el sistema.</p>
-      }
-      @if (objetivo.unidades > 0) {
-        <p>
-          Hay {{ objetivo.unidades }} unidades en existencia: se registrará una baja por esa cantidad en la
-          bitácora.
-        </p>
-      } @else {
-        <p>No hay unidades en existencia, no se registrará ninguna baja.</p>
-      }
-      @if (objetivo.lotesCaducados > 0) {
-        <p>
-          Incluye {{ objetivo.lotesCaducados }}
-          {{ objetivo.lotesCaducados === 1 ? 'lote caducado' : 'lotes caducados' }}.
-        </p>
-      }
-    </div>
+    @if (cargandoResumen()) {
+      <p class="eliminar__estado" role="status">Consultando los lotes del medicamento...</p>
+    }
+
+    @if (errorResumen(); as error) {
+      <div class="eliminar__error" role="alert">
+        <p>{{ error }}</p>
+        <button type="button" class="boton boton--secundario" (click)="cargarResumen()">Reintentar</button>
+      </div>
+    }
+
+    @if (datos(); as datos) {
+      <div class="eliminar__avisos" role="note">
+        @if (esMedicamento()) {
+          <p>
+            Se eliminarán el medicamento y sus {{ datos.lotes }}
+            {{ datos.lotes === 1 ? 'lote' : 'lotes' }}. Dejarán de verse en el sistema.
+          </p>
+        } @else {
+          <p>El lote dejará de verse en el sistema.</p>
+        }
+        @if (datos.unidades > 0) {
+          <p>
+            Hay {{ datos.unidades }} unidades en existencia: se registrará una baja por esa cantidad en la
+            bitácora.
+          </p>
+        } @else {
+          <p>No hay unidades en existencia, no se registrará ninguna baja.</p>
+        }
+        @if (datos.lotesCaducados > 0) {
+          <p>
+            Incluye {{ datos.lotesCaducados }}
+            {{ datos.lotesCaducados === 1 ? 'lote caducado' : 'lotes caducados' }}.
+          </p>
+        }
+      </div>
+    }
 
     <div class="campo">
       <label class="campo__etiqueta" for="motivo-eliminacion">
@@ -92,6 +106,7 @@
     tipo="peligro"
     icono="warning"
     [procesando]="enviando()"
+    [confirmarDeshabilitado]="!listo()"
     (confirmar)="confirmar()"
     (cancelar)="cancelar()"
   >
@@ -105,10 +120,10 @@
         <dd>{{ objetivo.item.fechaCaducidad }}</dd>
       } @else {
         <dt>Lotes</dt>
-        <dd>{{ objetivo.lotes }}</dd>
+        <dd>{{ datos()?.lotes }}</dd>
       }
       <dt>Unidades a dar de baja</dt>
-      <dd>{{ objetivo.unidades }}</dd>
+      <dd>{{ datos()?.unidades }}</dd>
       <dt>Motivo</dt>
       <dd>{{ motivo().trim() }}</dd>
     </dl>

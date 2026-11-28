@@ -8,12 +8,17 @@ export interface EliminacionRealizada {
   mensaje: string;
 }
 
+export interface ResumenEliminacionMedicamento {
+  idMedicamento: number;
+  nombreMedicamento: string;
+  lotesActivos: number;
+  unidadesTotales: number;
+  lotesCaducados: number;
+}
+
 export interface ObjetivoEliminacion {
   tipo: 'lote' | 'medicamento';
   item: ItemInventario;
-  lotes: number;
-  unidades: number;
-  lotesCaducados: number;
 }
 
 export interface ResultadoEliminacion {

@@ -1,4 +1,5 @@
 using EtbotFarma.Application.EliminacionMedicamentosLotes.Commands;
+using EtbotFarma.Application.EliminacionMedicamentosLotes.Queries;
 using EtbotFarma.Application.EliminacionMedicamentosLotes.Validators;
 
 namespace EtbotFarma.Application.Tests.EliminacionMedicamentosLotes.Validators;
@@ -7,6 +8,7 @@ public class EliminarValidatorsTests
 {
     private readonly EliminarLoteValidator _lote = new();
     private readonly EliminarMedicamentoValidator _medicamento = new();
+    private readonly ConsultarResumenEliminacionMedicamentoValidator _resumen = new();
 
     [Theory]
     [InlineData(0)]
@@ -59,5 +61,21 @@ public class EliminarValidatorsTests
 
         Assert.True(_lote.Validate(new EliminarLoteCommand(5, motivo)).IsValid);
         Assert.True(_medicamento.Validate(new EliminarMedicamentoCommand(5, motivo)).IsValid);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void El_resumen_rechaza_un_id_de_medicamento_no_valido(int idMedicamento)
+    {
+        var resultado = _resumen.Validate(new ConsultarResumenEliminacionMedicamentoQuery(idMedicamento));
+
+        Assert.Contains(resultado.Errors, e => e.ErrorMessage == EliminarMedicamentoValidator.MensajeMedicamentoNoExiste);
+    }
+
+    [Fact]
+    public void El_resumen_acepta_un_id_de_medicamento_valido()
+    {
+        Assert.True(_resumen.Validate(new ConsultarResumenEliminacionMedicamentoQuery(5)).IsValid);
     }
 }

@@ -158,27 +158,12 @@ export class ConsultaInventarioComponent implements OnInit {
 
   iniciarEliminacionLote(item: ItemInventario): void {
     this.resultadoEliminacion.set(null);
-    this.objetivoEliminacion.set({
-      tipo: 'lote',
-      item,
-      lotes: 1,
-      unidades: item.existencias,
-      lotesCaducados: item.estaCaducado ? 1 : 0,
-    });
+    this.objetivoEliminacion.set({ tipo: 'lote', item });
   }
 
   iniciarEliminacionMedicamento(item: ItemInventario): void {
-    const lotes = this.itemsInventario().filter(
-      (fila) => fila.idMedicamento === item.idMedicamento && fila.idLote !== null,
-    );
     this.resultadoEliminacion.set(null);
-    this.objetivoEliminacion.set({
-      tipo: 'medicamento',
-      item,
-      lotes: lotes.length,
-      unidades: lotes.reduce((total, fila) => total + fila.existencias, 0),
-      lotesCaducados: lotes.filter((fila) => fila.estaCaducado).length,
-    });
+    this.objetivoEliminacion.set({ tipo: 'medicamento', item });
   }
 
   terminarEliminacion(resultado: ResultadoEliminacion): void {

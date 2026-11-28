@@ -1,7 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 
-import { ObjetivoEliminacion, ResultadoEliminacion } from '../../core/models/eliminacion-inventario.model';
+import {
+  ObjetivoEliminacion,
+  ResultadoEliminacion,
+  ResumenEliminacionMedicamento,
+} from '../../core/models/eliminacion-inventario.model';
 import { EliminacionInventarioService } from '../../core/services/eliminacion-inventario.service';
 import { ConfirmacionComponent } from '../../shared/components/confirmacion/confirmacion.component';
 import { LONGITUD_MAXIMA_MOTIVO, validarMotivo } from '../baja-lotes/baja-lote.component';
@@ -37,12 +41,32 @@ export class EliminarInventarioComponent {
   readonly errorMotivo = signal<string | null>(null);
   readonly errorNombre = signal<string | null>(null);
   readonly enviando = signal(false);
+  readonly resumen = signal<ResumenEliminacionMedicamento | null>(null);
+  readonly cargandoResumen = signal(false);
+  readonly errorResumen = signal<string | null>(null);
   readonly longitudMaxima = LONGITUD_MAXIMA_MOTIVO;
 
   readonly esMedicamento = computed(() => this.objetivo()?.tipo === 'medicamento');
+  readonly datos = computed(() => {
+    const objetivo = this.objetivo();
+    if (!objetivo) return null;
+    if (objetivo.tipo === 'lote') {
+      return {
+        lotes: 1,
+        unidades: objetivo.item.existencias,
+        lotesCaducados: objetivo.item.estaCaducado ? 1 : 0,
+      };
+    }
+    const resumen = this.resumen();
+    return resumen
+      ? { lotes: resumen.lotesActivos, unidades: resumen.unidadesTotales, lotesCaducados: resumen.lotesCaducados }
+      : null;
+  });
+  readonly listo = computed(() => this.datos() !== null && !this.cargandoResumen());
   readonly exigeNombre = computed(() => {
     const objetivo = this.objetivo();
-    return !!objetivo && (objetivo.tipo === 'medicamento' || objetivo.unidades > 0);
+    const datos = this.datos();
+    return !!objetivo && !!datos && (objetivo.tipo === 'medicamento' || datos.unidades > 0);
   });
   readonly titulo = computed(() => (this.esMedicamento() ? 'Eliminar medicamento' : 'Eliminar lote'));
 
@@ -55,8 +79,34 @@ export class EliminarInventarioComponent {
         this.errorMotivo.set(null);
         this.errorNombre.set(null);
         this.enviando.set(false);
+        this.resumen.set(null);
+        this.errorResumen.set(null);
+        this.cargandoResumen.set(false);
         this.paso.set(objetivo ? 'motivo' : null);
+        if (objetivo?.tipo === 'medicamento') {
+          this.cargarResumen();
+        }
       });
+    });
+  }
+
+  cargarResumen(): void {
+    const objetivo = this.objetivo();
+    if (!objetivo || objetivo.tipo !== 'medicamento') return;
+
+    this.errorResumen.set(null);
+    this.cargandoResumen.set(true);
+    this.servicio.consultarResumenMedicamento(objetivo.item.idMedicamento).subscribe({
+      next: (resumen) => {
+        if (this.objetivo() !== objetivo) return;
+        this.resumen.set(resumen);
+        this.cargandoResumen.set(false);
+      },
+      error: () => {
+        if (this.objetivo() !== objetivo) return;
+        this.errorResumen.set('No se pudo obtener el resumen de lotes. Inténtalo de nuevo.');
+        this.cargandoResumen.set(false);
+      },
     });
   }
 
@@ -75,6 +125,7 @@ export class EliminarInventarioComponent {
   }
 
   continuar(): void {
+    if (!this.listo()) return;
     const errorMotivo = validarMotivo(this.motivo());
     const errorNombre = this.validarNombre();
     this.errorMotivo.set(errorMotivo);
@@ -85,7 +136,7 @@ export class EliminarInventarioComponent {
 
   confirmar(): void {
     const objetivo = this.objetivo();
-    if (!objetivo || this.enviando()) return;
+    if (!objetivo || this.enviando() || !this.listo()) return;
 
     this.enviando.set(true);
     const motivo = this.motivo().trim();

@@ -19,6 +19,7 @@ const LOTE_B = `B-${SUFIJO}`;
 const LOTE_C = `C-${SUFIJO}`;
 const LOTE_M1 = `M1-${SUFIJO}`;
 const LOTE_M2 = `M2-${SUFIJO}`;
+const LOTE_M3 = `M3-${SUFIJO}`;
 const LOTE_V = `V-${SUFIJO}`;
 const EMPLEADO = `e2e.elimina.mc.${SUFIJO}`;
 const MOTIVO = `Retirado por proveedor ${SUFIJO}`;
@@ -53,6 +54,7 @@ insertarLote(idLotes, LOTE_C, 'DATE_SUB(CURDATE(), INTERVAL 5 DAY)', 0);
 const idMed = crearMedicamento(NOMBRE_MED);
 insertarLote(idMed, LOTE_M1, 'DATE_ADD(CURDATE(), INTERVAL 24 MONTH)', 12);
 insertarLote(idMed, LOTE_M2, 'DATE_SUB(CURDATE(), INTERVAL 10 DAY)', 8);
+insertarLote(idMed, LOTE_M3, 'DATE_ADD(CURDATE(), INTERVAL 30 MONTH)', 0);
 
 const idVacio = crearMedicamento(NOMBRE_VACIO);
 insertarLote(idVacio, LOTE_V, 'DATE_ADD(CURDATE(), INTERVAL 24 MONTH)', 0);
@@ -186,12 +188,29 @@ const navegador = await chromium.launch();
   await abrirInventario(pagina, NOMBRE_MED);
   await filaDe(pagina, LOTE_M1).waitFor({ timeout: 10000 });
 
+  let fallosSimulados = 0;
+  await pagina.route('**/resumen-eliminacion', (ruta) => {
+    if (fallosSimulados === 0) {
+      fallosSimulados++;
+      return ruta.abort();
+    }
+    return ruta.continue();
+  });
+
   await filaDe(pagina, LOTE_M1).getByRole('button', { name: /Eliminar el medicamento/ }).click();
   const dialogo = dialogoMotivo(pagina, 'Eliminar medicamento');
   await dialogo.waitFor({ timeout: 5000 });
+  revisar('6b. Si falla la consulta del resumen se muestra un error y no se puede continuar',
+    await aparece(pagina, 'No se pudo obtener el resumen de lotes')
+    && await dialogo.getByRole('button', { name: 'Continuar' }).isDisabled());
+  await pagina.screenshot({ path: `${CARPETA}/hu17-5a-error-resumen.png`, fullPage: true });
+
+  await dialogo.getByRole('button', { name: 'Reintentar' }).click();
+  await pagina.getByText('Se eliminarán el medicamento').first().waitFor({ timeout: 5000 });
   const texto = await dialogo.innerText();
-  revisar('7. El aviso del medicamento indica 2 lotes, 20 unidades y 1 lote caducado',
-    texto.includes('2 lotes') && texto.includes('20 unidades') && texto.includes('1 lote caducado'));
+  revisar('7. El aviso cuenta también el lote sin unidades: 3 lotes, 20 unidades y 1 lote caducado',
+    texto.includes('3 lotes') && texto.includes('20 unidades') && texto.includes('1 lote caducado')
+    && !(await dialogo.getByRole('button', { name: 'Continuar' }).isDisabled()));
   await pagina.screenshot({ path: `${CARPETA}/hu17-5-aviso-medicamento.png`, fullPage: true });
 
   await pagina.locator('#motivo-eliminacion').fill(MOTIVO);
@@ -206,7 +225,7 @@ const navegador = await chromium.launch();
   revisar('8b. Todas sus filas desaparecen del inventario',
     (await filaDe(pagina, LOTE_M1).count()) === 0 && (await filaDe(pagina, LOTE_M2).count()) === 0);
   revisar('8c. Medicamento y lotes quedan inactivos sin borrarse',
-    activoMed(idMed) === '0' && activoLote(LOTE_M1) === '0' && activoLote(LOTE_M2) === '0'
+    activoMed(idMed) === '0' && activoLote(LOTE_M1) === '0' && activoLote(LOTE_M2) === '0' && activoLote(LOTE_M3) === '0'
     && consultar(`SELECT COUNT(*) FROM medicamento WHERE id_medicamento = ${idMed}`) === '1');
   revisar('8d. Se registra una baja de 20 unidades con el motivo y un detalle por lote',
     bajasDe(idMed) === 2 && motivosDe(idMed) === MOTIVO
@@ -220,8 +239,11 @@ const navegador = await chromium.launch();
   await filaVacia.waitFor({ timeout: 10000 });
   await filaVacia.getByRole('button', { name: /Eliminar el medicamento/ }).click();
   await dialogoMotivo(pagina, 'Eliminar medicamento').waitFor({ timeout: 5000 });
-  revisar('9. Un medicamento sin unidades también exige escribir el nombre',
-    (await pagina.locator('#nombre-eliminacion').count()) === 1);
+  await pagina.getByText('Se eliminarán el medicamento').first().waitFor({ timeout: 5000 });
+  const textoVacio = await dialogoMotivo(pagina, 'Eliminar medicamento').innerText();
+  revisar('9. Un medicamento sin unidades cuenta su lote vacío y también exige escribir el nombre',
+    textoVacio.includes('1 lote') && textoVacio.includes('No hay unidades')
+    && (await pagina.locator('#nombre-eliminacion').count()) === 1);
   await pagina.locator('#motivo-eliminacion').fill('Ya no se vende');
   await pagina.locator('#nombre-eliminacion').fill(NOMBRE_VACIO);
   await dialogoMotivo(pagina, 'Eliminar medicamento').getByRole('button', { name: 'Continuar' }).click();
