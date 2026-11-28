@@ -10,6 +10,7 @@ public sealed class MedicamentoRepositoryFalso : IMedicamentoRepository
     public Exception? FalloAlActualizar { get; init; }
     public List<Medicamento> Medicamentos { get; } = [];
     public List<Medicamento> Actualizados { get; } = [];
+    public List<int> Desactivados { get; } = [];
 
     public Task<bool> ExisteDuplicadoAsync(
         string nombreComercial, string nombreSustancia, string presentacion, string concentracion, CancellationToken cancellationToken)
@@ -48,6 +49,12 @@ public sealed class MedicamentoRepositoryFalso : IMedicamentoRepository
         }
 
         Actualizados.Add(medicamento);
+        return Task.CompletedTask;
+    }
+
+    public Task DesactivarAsync(int idMedicamento, CancellationToken cancellationToken)
+    {
+        Desactivados.Add(idMedicamento);
         return Task.CompletedTask;
     }
 }

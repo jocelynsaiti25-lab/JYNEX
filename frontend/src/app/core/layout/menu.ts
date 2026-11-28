@@ -35,7 +35,7 @@ export const MENU: OpcionMenu[] = [
     etiqueta: 'Inventario',
     descripcion: 'Buscar medicamentos, semáforo de caducidad, stock mínimo, agotados y baja de lotes.',
     icono: 'inventory_2',
-    historias: ['HU-08', 'HU-09', 'HU-10', 'HU-11', 'HU-12', 'HU-14'],
+    historias: ['HU-08', 'HU-09', 'HU-10', 'HU-11', 'HU-12', 'HU-14', 'HU-17'],
     ruta: '/inventario',
   },
   {

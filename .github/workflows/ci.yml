@@ -82,6 +82,14 @@ jobs:
           mysql -h127.0.0.1 -uroot -proot < database/migracion_correo_usuario.sql
           mysql -h127.0.0.1 -uroot -proot -N etbotfarma -e "SELECT 'Correo provisional único para cada usuario', IF((SELECT COUNT(DISTINCT correo) FROM usuario WHERE correo LIKE '%@pendiente.etbotfarma') = 2, 'OK', 'FALLA')" | tee correo.txt
           ! grep -q "FALLA" correo.txt
+      - name: Migración de lote.activo (base v2 que ya existía sin la columna activo en lote)
+        run: |
+          mysql -h127.0.0.1 -uroot -proot -e "DROP DATABASE etbotfarma"
+          mysql -h127.0.0.1 -uroot -proot < database/etbotfarma_mysql_v2.sql
+          mysql -h127.0.0.1 -uroot -proot etbotfarma -e "ALTER TABLE lote DROP COLUMN activo; INSERT INTO medicamento (nombre_comercial, nombre_sustancia, presentacion, concentracion, fecha_registro) VALUES ('Prueba', 'Sustancia', 'Tabletas', '500 mg', UTC_TIMESTAMP()); INSERT INTO lote (id_medicamento, numero_lote, fecha_caducidad, stock, fecha_entrada) VALUES (LAST_INSERT_ID(), 'L-1', '2030-01-01', 5, UTC_DATE())"
+          mysql -h127.0.0.1 -uroot -proot < database/migracion_activo_lote.sql
+          mysql -h127.0.0.1 -uroot -proot -N etbotfarma -e "SELECT 'Los lotes que ya existían quedan activos', IF((SELECT COUNT(*) FROM lote WHERE activo = TRUE) = 1, 'OK', 'FALLA')" | tee activo-lote.txt
+          ! grep -q "FALLA" activo-lote.txt
 
   e2e:
     name: Punta a punta (API + MySQL)
@@ -241,6 +249,10 @@ jobs:
         if: success() || failure()
         working-directory: frontend
         run: node e2e/hu16-exportacion-bitacora.mjs
+      - name: Pruebas de HU-17 en el navegador (eliminar medicamento y lote)
+        if: success() || failure()
+        working-directory: frontend
+        run: node e2e/hu17-eliminar-medicamento-lote.mjs
       - name: Pruebas de HU-18 en el navegador (eliminar usuario)
         if: success() || failure()
         working-directory: frontend

@@ -18,6 +18,12 @@
     </app-alerta>
   }
 
+  @if (resultadoEliminacion(); as resultado) {
+    <app-alerta [tipo]="resultado.tipo" [cerrable]="true" (cerrar)="resultadoEliminacion.set(null)">
+      {{ resultado.mensaje }}
+    </app-alerta>
+  }
+
   <!-- Barra de búsqueda progresiva y filtro combinable de caducidad (Escenarios 1, 2, 5 y 7) -->
   <div class="filtros-card">
     <div class="buscador-wrapper">
@@ -190,6 +196,24 @@
                         Dar de baja
                       </button>
                     }
+                    @if (item.idLote !== null) {
+                      <button
+                        type="button"
+                        class="btn-baja btn-eliminar-lote"
+                        [attr.aria-label]="'Eliminar el lote ' + item.numeroLote + ' de ' + item.nombreComercial"
+                        (click)="iniciarEliminacionLote(item)"
+                      >
+                        Eliminar lote
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn-baja btn-eliminar-medicamento"
+                      [attr.aria-label]="'Eliminar el medicamento ' + item.nombreComercial"
+                      (click)="iniciarEliminacionMedicamento(item)"
+                    >
+                      Eliminar medicamento
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -201,4 +225,10 @@
   </div>
 
   <app-baja-lote [lote]="loteEnBaja()" (terminada)="terminarBaja($event)" (cancelada)="cancelarBaja()" />
+
+  <app-eliminar-inventario
+    [objetivo]="objetivoEliminacion()"
+    (terminada)="terminarEliminacion($event)"
+    (cancelada)="cancelarEliminacion()"
+  />
 </section>

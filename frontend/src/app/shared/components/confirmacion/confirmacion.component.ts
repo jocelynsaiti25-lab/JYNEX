@@ -45,7 +45,7 @@ let contador = 0;
           class="boton"
           [class.boton--primario]="tipo() === 'primario'"
           [class.boton--peligro]="tipo() === 'peligro'"
-          [disabled]="procesando()"
+          [disabled]="procesando() || confirmarDeshabilitado()"
           (click)="confirmar.emit()"
         >
           @if (procesando()) {
@@ -101,6 +101,7 @@ export class ConfirmacionComponent {
   readonly icono = input('help');
   /** true mientras se espera la respuesta de la API (deshabilita los botones). */
   readonly procesando = input(false);
+  readonly confirmarDeshabilitado = input(false);
 
   readonly confirmar = output<void>();
   readonly cancelar = output<void>();

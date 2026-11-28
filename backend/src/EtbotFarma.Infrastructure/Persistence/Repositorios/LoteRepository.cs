@@ -52,6 +52,7 @@ public sealed class LoteRepository(ConexionMySql conexion) : ILoteRepository
                 fecha_entrada
             FROM lote
             WHERE id_lote = @idLote
+              AND activo = TRUE
             FOR UPDATE;
             """;
 
@@ -110,7 +111,8 @@ public sealed class LoteRepository(ConexionMySql conexion) : ILoteRepository
                 stock,
                 fecha_entrada
             FROM lote
-            WHERE id_medicamento IN ({string.Join(", ", parametros)})
+            WHERE activo = TRUE
+              AND id_medicamento IN ({string.Join(", ", parametros)})
             ORDER BY fecha_caducidad ASC;
             """;
 
@@ -151,6 +153,7 @@ public sealed class LoteRepository(ConexionMySql conexion) : ILoteRepository
                 fecha_entrada
             FROM lote
             WHERE id_medicamento = @idMedicamento
+              AND activo = TRUE
             ORDER BY fecha_caducidad ASC, id_lote ASC
             FOR UPDATE;
             """;
@@ -186,6 +189,7 @@ public sealed class LoteRepository(ConexionMySql conexion) : ILoteRepository
                 stock,
                 fecha_entrada
             FROM lote
+            WHERE activo = TRUE
             ORDER BY fecha_caducidad ASC, id_lote ASC;
             """;
 
@@ -222,5 +226,23 @@ public sealed class LoteRepository(ConexionMySql conexion) : ILoteRepository
 
         var filasAfectadas = await comando.ExecuteNonQueryAsync(cancellationToken);
         return filasAfectadas == 1;
+    }
+
+    public async Task DesactivarAsync(int idLote, CancellationToken cancellationToken)
+    {
+        const string sql = "UPDATE lote SET activo = FALSE WHERE id_lote = @idLote;";
+
+        await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
+        comando.Parameters.AddWithValue("@idLote", idLote);
+        await comando.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    public async Task DesactivarDeMedicamentoAsync(int idMedicamento, CancellationToken cancellationToken)
+    {
+        const string sql = "UPDATE lote SET activo = FALSE WHERE id_medicamento = @idMedicamento;";
+
+        await using var comando = await conexion.CrearComandoAsync(sql, cancellationToken);
+        comando.Parameters.AddWithValue("@idMedicamento", idMedicamento);
+        await comando.ExecuteNonQueryAsync(cancellationToken);
     }
 }
