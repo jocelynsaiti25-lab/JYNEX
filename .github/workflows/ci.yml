@@ -241,6 +241,10 @@ jobs:
         if: success() || failure()
         working-directory: frontend
         run: node e2e/hu16-exportacion-bitacora.mjs
+      - name: Pruebas de HU-18 en el navegador (eliminar usuario)
+        if: success() || failure()
+        working-directory: frontend
+        run: node e2e/hu18-eliminar-usuario.mjs
       - name: Guardar capturas de pantalla
         if: always()
         uses: actions/upload-artifact@v4

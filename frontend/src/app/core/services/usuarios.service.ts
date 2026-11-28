@@ -7,6 +7,7 @@ import {
   CrearUsuarioRequest,
   CrearUsuarioResponse,
   CuentaUsuario,
+  EliminarUsuarioResponse,
   ReasignarContraseniaRequest,
   ReasignarContraseniaResponse,
   UsuarioRegistrado,
@@ -43,5 +44,9 @@ export class UsuariosService {
   /** HU-05: PUT api/usuarios/{id}/contrasenia → establece la contraseña nueva. */
   reasignarContrasenia(idUsuario: number, datos: ReasignarContraseniaRequest): Observable<ReasignarContraseniaResponse> {
     return this.http.put<ReasignarContraseniaResponse>(`${this.url}/${idUsuario}/contrasenia`, datos);
+  }
+
+  eliminarUsuario(idUsuario: number): Observable<EliminarUsuarioResponse> {
+    return this.http.delete<EliminarUsuarioResponse>(`${this.url}/${idUsuario}`);
   }
 }

@@ -106,6 +106,26 @@ public class Usuario : Entity<int>
 
     public void Desactivar() => Activo = false;
 
+    public void Eliminar(int idQuienElimina, int administradoresActivos)
+    {
+        if (!Activo)
+        {
+            throw new DomainException("La cuenta ya está eliminada.");
+        }
+
+        if (Id == idQuienElimina)
+        {
+            throw new DomainException("No puedes eliminar tu propio usuario.");
+        }
+
+        if (IdRol == Rol.Administrador && administradoresActivos <= 1)
+        {
+            throw new DomainException("Debe quedar al menos un Administrador activo.");
+        }
+
+        Activo = false;
+    }
+
     /// <summary>
     /// HU-05: el Administrador establece una contraseña nueva (ya llega ENCRIPTADA: nunca en texto plano).
     /// Regla de negocio (escenario 8): solo se puede reasignar la contraseña de una cuenta activa.

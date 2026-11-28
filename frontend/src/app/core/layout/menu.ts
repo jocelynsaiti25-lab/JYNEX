@@ -75,9 +75,9 @@ export const MENU: OpcionMenu[] = [
   },
   {
     etiqueta: 'Usuarios',
-    descripcion: 'Crear y consultar usuarios, y reasignar contraseñas.',
+    descripcion: 'Crear, consultar y eliminar usuarios, y reasignar contraseñas.',
     icono: 'manage_accounts',
-    historias: ['HU-03', 'HU-04', 'HU-05'],
+    historias: ['HU-03', 'HU-04', 'HU-05', 'HU-18'],
     // HU-04 escenario 1: abre la lista de usuarios; desde ahí se llega a "Crear usuario" (HU-03).
     ruta: '/usuarios',
     roles: ['Administrador'],

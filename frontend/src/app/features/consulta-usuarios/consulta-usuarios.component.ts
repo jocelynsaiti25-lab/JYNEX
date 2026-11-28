@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,6 +8,7 @@ import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, start
 import { UsuarioRegistrado } from '../../core/models/usuario.model';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { AlertaComponent } from '../../shared/components/alerta/alerta.component';
+import { ConfirmacionComponent } from '../../shared/components/confirmacion/confirmacion.component';
 
 /**
  * HU-04: consulta de usuarios registrados (solo el Administrador: rolGuard en app.routes.ts).
@@ -21,12 +23,13 @@ import { AlertaComponent } from '../../shared/components/alerta/alerta.component
  */
 @Component({
   selector: 'app-consulta-usuarios',
-  imports: [ReactiveFormsModule, RouterLink, AlertaComponent],
+  imports: [ReactiveFormsModule, RouterLink, AlertaComponent, ConfirmacionComponent],
   templateUrl: './consulta-usuarios.component.html',
   styleUrl: './consulta-usuarios.component.scss',
 })
 export class ConsultaUsuariosComponent {
   private readonly usuariosService = inject(UsuariosService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Texto del buscador. */
   readonly busqueda = new FormControl('', { nonNullable: true });
@@ -34,6 +37,11 @@ export class ConsultaUsuariosComponent {
   readonly usuarios = signal<UsuarioRegistrado[]>([]);
   readonly cargando = signal(true);
   readonly error = signal(false);
+
+  readonly usuarioAEliminar = signal<UsuarioRegistrado | null>(null);
+  readonly eliminando = signal(false);
+  readonly usuarioEliminado = signal<string | null>(null);
+  readonly errorEliminacion = signal<string | null>(null);
 
   /** Botón "Intentar de nuevo" (escenario 12): vuelve a pedir la lista con el mismo texto. */
   private readonly reintentar = new Subject<void>();
@@ -73,6 +81,63 @@ export class ConsultaUsuariosComponent {
 
   intentarDeNuevo(): void {
     this.reintentar.next();
+  }
+
+  pedirEliminar(usuario: UsuarioRegistrado): void {
+    this.usuarioEliminado.set(null);
+    this.errorEliminacion.set(null);
+    this.usuarioAEliminar.set(usuario);
+  }
+
+  cancelarEliminar(): void {
+    if (this.eliminando()) {
+      return;
+    }
+
+    this.usuarioAEliminar.set(null);
+  }
+
+  confirmarEliminar(): void {
+    const usuario = this.usuarioAEliminar();
+    if (!usuario || this.eliminando()) {
+      return;
+    }
+
+    this.eliminando.set(true);
+
+    this.usuariosService
+      .eliminarUsuario(usuario.idUsuario)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.eliminando.set(false);
+          this.usuarioAEliminar.set(null);
+          this.usuarioEliminado.set('Usuario eliminado');
+          this.reintentar.next();
+        },
+        error: (fallo: HttpErrorResponse) => {
+          this.eliminando.set(false);
+          this.usuarioAEliminar.set(null);
+          this.errorEliminacion.set(this.mensajeDeError(fallo));
+          if (fallo.status === 404) {
+            this.reintentar.next();
+          }
+        },
+      });
+  }
+
+  cerrarAvisos(): void {
+    this.usuarioEliminado.set(null);
+    this.errorEliminacion.set(null);
+  }
+
+  private mensajeDeError(fallo: HttpErrorResponse): string {
+    const detalle = (fallo.error as { detail?: string } | null)?.detail;
+    if ((fallo.status === 422 || fallo.status === 404) && detalle) {
+      return detalle;
+    }
+
+    return 'No se pudo eliminar el usuario. Inténtalo de nuevo.';
   }
 
   limpiarBusqueda(): void {
