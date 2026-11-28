@@ -123,7 +123,7 @@ const navegador = await chromium.launch();
     && consultar(`SELECT activo FROM usuario WHERE id_usuario = ${idConservada}`) === '1');
 
   await buscar(pagina, 'admin');
-  const filaAdmin = pagina.locator('tr', { hasText: /\badmin\b/ }).first();
+  const filaAdmin = pagina.locator('tr', { has: pagina.getByRole('cell', { name: 'admin', exact: true }) });
   await filaAdmin.getByRole('button', { name: /eliminar/i }).click();
   await pagina.locator('dialog[open]').waitFor();
   await pagina.locator('dialog[open]').getByRole('button', { name: 'Eliminar' }).click();

@@ -91,7 +91,7 @@ public class EliminacionUsuariosEndpointsTests(ApiConMySql api) : IClassFixture<
         var respuesta = await EliminarAsync(id, null);
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
-        Assert.Equal("1", await ConsultarAsync("SELECT activo FROM usuario WHERE id_usuario = @id;", id));
+        Assert.Equal("1", await ConsultarAsync("SELECT CAST(activo AS UNSIGNED) FROM usuario WHERE id_usuario = @id;", id));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class EliminacionUsuariosEndpointsTests(ApiConMySql api) : IClassFixture<
         var respuesta = await EliminarAsync(idVictima, empleado);
 
         Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
-        Assert.Equal("1", await ConsultarAsync("SELECT activo FROM usuario WHERE id_usuario = @id;", idVictima));
+        Assert.Equal("1", await ConsultarAsync("SELECT CAST(activo AS UNSIGNED) FROM usuario WHERE id_usuario = @id;", idVictima));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class EliminacionUsuariosEndpointsTests(ApiConMySql api) : IClassFixture<
         var json = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(id, json.GetProperty("idUsuario").GetInt32());
         Assert.Equal(nombreUsuario, json.GetProperty("nombreUsuario").GetString());
-        Assert.Equal("0", await ConsultarAsync("SELECT activo FROM usuario WHERE id_usuario = @id;", id));
+        Assert.Equal("0", await ConsultarAsync("SELECT CAST(activo AS UNSIGNED) FROM usuario WHERE id_usuario = @id;", id));
         Assert.Equal("1", await ConsultarAsync("SELECT COUNT(*) FROM usuario WHERE id_usuario = @id;", id));
     }
 
@@ -223,7 +223,7 @@ public class EliminacionUsuariosEndpointsTests(ApiConMySql api) : IClassFixture<
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, respuesta.StatusCode);
         Assert.Contains("No puedes eliminar tu propio usuario.", await respuesta.Content.ReadAsStringAsync());
-        Assert.Equal("1", await ConsultarAsync("SELECT activo FROM usuario WHERE id_usuario = @id;", idOtroAdmin));
+        Assert.Equal("1", await ConsultarAsync("SELECT CAST(activo AS UNSIGNED) FROM usuario WHERE id_usuario = @id;", idOtroAdmin));
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public class EliminacionUsuariosEndpointsTests(ApiConMySql api) : IClassFixture<
         var respuesta = await EliminarAsync(idOtroAdmin, admin);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Equal("0", await ConsultarAsync("SELECT activo FROM usuario WHERE id_usuario = @id;", idOtroAdmin));
+        Assert.Equal("0", await ConsultarAsync("SELECT CAST(activo AS UNSIGNED) FROM usuario WHERE id_usuario = @id;", idOtroAdmin));
     }
 
     [Fact]
