@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>EtbotFarma.Sdk</RootNamespace>
+    <AssemblyName>EtbotFarma.Sdk</AssemblyName>
+    <IsPackable>true</IsPackable>
+    <PackageId>EtbotFarma.Sdk</PackageId>
+    <Version>1.0.0</Version>
+    <Authors>JYNEX</Authors>
+    <Description>SDK en C# para consumir la API de ETBOTFARMA (inventario de farmacia): sesión, inventario, medicamentos, lotes, salidas, usuarios y bitácora.</Description>
+    <PackageTags>etbotfarma;farmacia;inventario;sdk</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/jocelynsaiti25-lab/JYNEX</RepositoryUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EtbotFarma.Sdk.Tests" />
+  </ItemGroup>
+
+</Project>

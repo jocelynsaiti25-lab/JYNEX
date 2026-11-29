@@ -22,6 +22,13 @@ jobs:
       - run: dotnet build EtbotFarma.slnx --no-restore -c Release
       # Pruebas unitarias y de arquitectura (las de integración necesitan MySQL: van en el job e2e)
       - run: dotnet test EtbotFarma.slnx --no-build -c Release --filter "Category!=Integracion"
+      - name: Generar el instalable del SDK (.nupkg)
+        run: dotnet pack src/EtbotFarma.Sdk/EtbotFarma.Sdk.csproj --no-build -c Release -o artifacts
+      - name: Guardar el instalable del SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EtbotFarma.Sdk-nupkg
+          path: backend/artifacts/*.nupkg
 
   frontend:
     name: Frontend (Angular)
@@ -120,6 +127,8 @@ jobs:
         run: mysql -h127.0.0.1 -uroot -proot < database/etbotfarma_mysql_v2.sql
       - name: Pruebas de integración (API en memoria + MySQL)
         run: dotnet test backend/tests/EtbotFarma.Api.IntegrationTests -c Release
+      - name: Pruebas del SDK (unitarias y contra la API real con MySQL)
+        run: dotnet test backend/tests/EtbotFarma.Sdk.Tests -c Release
       - name: Compilar la API
         run: dotnet build backend/src/EtbotFarma.Api -c Release
       - name: Arrancar la API
