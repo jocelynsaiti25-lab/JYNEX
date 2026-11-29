@@ -196,16 +196,6 @@
                         Dar de baja
                       </button>
                     }
-                    @if (item.idLote !== null) {
-                      <button
-                        type="button"
-                        class="btn-baja btn-eliminar-lote"
-                        [attr.aria-label]="'Eliminar el lote ' + item.numeroLote + ' de ' + item.nombreComercial"
-                        (click)="iniciarEliminacionLote(item)"
-                      >
-                        Eliminar lote
-                      </button>
-                    }
                     <button
                       type="button"
                       class="btn-baja btn-eliminar-medicamento"

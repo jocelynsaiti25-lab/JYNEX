@@ -43,6 +43,7 @@ export const MENU: OpcionMenu[] = [
     descripcion: 'Dar de alta un medicamento nuevo con su primer lote.',
     icono: 'medication',
     historias: ['HU-06'],
+    ruta: '/medicamentos/registrar',
   },
   {
     etiqueta: 'Entrada de lote',
@@ -81,13 +82,6 @@ export const MENU: OpcionMenu[] = [
     // HU-04 escenario 1: abre la lista de usuarios; desde ahí se llega a "Crear usuario" (HU-03).
     ruta: '/usuarios',
     roles: ['Administrador'],
-  },
-  {
-    etiqueta: 'Registrar medicamento',
-    descripcion: 'Dar de alta un medicamento nuevo con su primer lote.',
-    icono: 'medication',
-    historias: ['HU-06'],
-    ruta: '/medicamentos/registrar',
   },
 ];
 

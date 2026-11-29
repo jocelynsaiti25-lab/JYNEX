@@ -124,18 +124,19 @@ const navegador = await chromium.launch();
   await abrirInventario(pagina, NOMBRE_LOTES);
   await filaDe(pagina, LOTE_A).waitFor({ timeout: 10000 });
 
-  revisar('1. Un empleado ve "Eliminar lote" y "Eliminar medicamento" en cada fila',
-    (await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el lote/ }).count()) === 1
-    && (await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el medicamento/ }).count()) === 1);
+  revisar('1. Un empleado ve solo el botón "Eliminar medicamento" (no hay botón para eliminar un lote suelto)',
+    (await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el medicamento/ }).count()) === 1
+    && (await pagina.getByRole('button', { name: /Eliminar el lote/ }).count()) === 0);
   await pagina.screenshot({ path: `${CARPETA}/hu17-1-botones.png`, fullPage: true });
 
-  await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el lote/ }).click();
-  const dialogo = dialogoMotivo(pagina, 'Eliminar lote');
+  await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el medicamento/ }).click();
+  const dialogo = dialogoMotivo(pagina, 'Eliminar medicamento');
   await dialogo.waitFor({ timeout: 5000 });
+  await pagina.getByText('Se eliminarán el medicamento').first().waitFor({ timeout: 5000 });
   const textoAviso = await dialogo.innerText();
-  revisar('2. El aviso muestra el lote, las unidades y que se registrará una baja',
-    textoAviso.includes(LOTE_A) && textoAviso.includes('10 unidades') && textoAviso.includes('bitácora'));
-  await pagina.screenshot({ path: `${CARPETA}/hu17-2-aviso-lote.png`, fullPage: true });
+  revisar('2. El aviso cuenta los 3 lotes (incluido el de 0 unidades), las 17 unidades y avisa de la baja en la bitácora',
+    textoAviso.includes('3 lotes') && textoAviso.includes('17 unidades') && textoAviso.includes('bitácora'));
+  await pagina.screenshot({ path: `${CARPETA}/hu17-2-aviso.png`, fullPage: true });
 
   await dialogo.getByRole('button', { name: 'Continuar' }).click();
   revisar('3a. Sin motivo no se avanza', await aparece(pagina, 'El motivo es obligatorio'));
@@ -149,36 +150,38 @@ const navegador = await chromium.launch();
     await aparece(pagina, 'El nombre escrito no coincide con el nombre comercial'));
   await pagina.locator('#nombre-eliminacion').fill(NOMBRE_LOTES.toUpperCase());
   await dialogo.getByRole('button', { name: 'Continuar' }).click();
-  const confirmar = dialogoConfirmar(pagina, '¿Eliminar el lote?');
+  const confirmar = dialogoConfirmar(pagina, '¿Eliminar el medicamento?');
   await confirmar.waitFor({ timeout: 5000 });
 
   await confirmar.getByRole('button', { name: 'Cancelar' }).click();
   await pagina.waitForTimeout(500);
-  revisar('4. Cancelar no elimina nada', activoLote(LOTE_A) === '1' && stockLote(LOTE_A) === '10'
-    && (await filaDe(pagina, LOTE_A).count()) === 1);
+  revisar('4. Cancelar no elimina nada', activoMed(idLotes) === '1' && activoLote(LOTE_A) === '1'
+    && stockLote(LOTE_A) === '10' && (await filaDe(pagina, LOTE_A).count()) === 1);
 
-  await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el lote/ }).click();
+  await filaDe(pagina, LOTE_A).getByRole('button', { name: /Eliminar el medicamento/ }).click();
   await dialogo.waitFor({ timeout: 5000 });
+  await pagina.getByText('Se eliminarán el medicamento').first().waitFor({ timeout: 5000 });
   await pagina.locator('#motivo-eliminacion').fill(MOTIVO);
   await pagina.locator('#nombre-eliminacion').fill(NOMBRE_LOTES);
   await dialogo.getByRole('button', { name: 'Continuar' }).click();
   await confirmar.waitFor({ timeout: 5000 });
-  await pagina.screenshot({ path: `${CARPETA}/hu17-3-confirmar-lote.png`, fullPage: true });
+  await pagina.screenshot({ path: `${CARPETA}/hu17-3-confirmar.png`, fullPage: true });
   await confirmar.getByRole('button', { name: 'Eliminar' }).dblclick();
 
-  revisar('5a. Se muestra "Lote eliminado"', await aparece(pagina, 'Lote eliminado'));
+  revisar('5a. Se muestra "Medicamento eliminado"', await aparece(pagina, 'Medicamento eliminado'));
   await pagina.waitForTimeout(1500);
-  revisar('5b. El lote desaparece de la lista y los demás siguen',
-    (await filaDe(pagina, LOTE_A).count()) === 0 && (await filaDe(pagina, LOTE_B).count()) === 1);
-  revisar('5c. El lote queda inactivo con stock 0, sin borrarse de la base',
-    activoLote(LOTE_A) === '0' && stockLote(LOTE_A) === '0');
-  revisar('5d. Se registra una sola baja con el motivo (aunque se haga doble clic)',
-    bajasDe(idLotes) === 1 && motivosDe(idLotes) === MOTIVO);
-  revisar('5e. El medicamento sigue activo', activoMed(idLotes) === '1');
-  await pagina.screenshot({ path: `${CARPETA}/hu17-4-lote-eliminado.png`, fullPage: true });
-
-  revisar('6. Un lote sin unidades no se ofrece en el inventario',
-    (await filaDe(pagina, LOTE_C).count()) === 0 && activoLote(LOTE_C) === '1');
+  revisar('5b. Todas sus filas desaparecen del inventario',
+    (await filaDe(pagina, LOTE_A).count()) === 0 && (await filaDe(pagina, LOTE_B).count()) === 0);
+  revisar('5c. Medicamento y los 3 lotes quedan inactivos, sin borrarse de la base',
+    activoMed(idLotes) === '0' && activoLote(LOTE_A) === '0' && activoLote(LOTE_B) === '0' && activoLote(LOTE_C) === '0'
+    && consultar(`SELECT COUNT(*) FROM lote WHERE id_medicamento = ${idLotes}`) === '3');
+  revisar('5d. Se registra una sola baja de 17 unidades con el motivo (aunque se haga doble clic)',
+    consultar(`SELECT COUNT(*) FROM movimiento m WHERE m.tipo = 'BAJA' AND m.id_movimiento IN (SELECT id_movimiento FROM detalle_movimiento WHERE id_medicamento = ${idLotes})`) === '1'
+    && motivosDe(idLotes) === MOTIVO
+    && consultar(`SELECT SUM(cantidad_total) FROM movimiento m WHERE m.tipo = 'BAJA' AND m.id_movimiento IN (SELECT id_movimiento FROM detalle_movimiento WHERE id_medicamento = ${idLotes})`) === '17');
+  revisar('5e. La auditoría registra una sola eliminación',
+    consultar(`SELECT COUNT(*) FROM auditoria WHERE accion = 'ELIMINAR MEDICAMENTO' AND id_registro = ${idLotes}`) === '1');
+  await pagina.screenshot({ path: `${CARPETA}/hu17-4-eliminado.png`, fullPage: true });
 
   await contexto.close();
 }

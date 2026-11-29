@@ -156,11 +156,6 @@ export class ConsultaInventarioComponent implements OnInit {
     this.loteEnBaja.set(null);
   }
 
-  iniciarEliminacionLote(item: ItemInventario): void {
-    this.resultadoEliminacion.set(null);
-    this.objetivoEliminacion.set({ tipo: 'lote', item });
-  }
-
   iniciarEliminacionMedicamento(item: ItemInventario): void {
     this.resultadoEliminacion.set(null);
     this.objetivoEliminacion.set({ tipo: 'medicamento', item });
