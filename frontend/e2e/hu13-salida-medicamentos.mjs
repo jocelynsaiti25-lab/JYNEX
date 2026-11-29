@@ -83,7 +83,7 @@ async function seleccionar(pagina) {
 
 async function pedirPropuesta(pagina, cantidad) {
   await pagina.fill('#cantidad-salida', cantidad);
-  await pagina.getByRole('button', { name: 'Ver propuesta de lotes' }).click();
+  await pagina.getByRole('button', { name: 'Revisar salida' }).click();
 }
 
 const navegador = await chromium.launch();
