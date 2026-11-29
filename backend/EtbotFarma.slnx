@@ -4,10 +4,12 @@
     <Project Path="src/EtbotFarma.Application/EtbotFarma.Application.csproj" />
     <Project Path="src/EtbotFarma.Infrastructure/EtbotFarma.Infrastructure.csproj" />
     <Project Path="src/EtbotFarma.Api/EtbotFarma.Api.csproj" />
+    <Project Path="src/EtbotFarma.Sdk/EtbotFarma.Sdk.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EtbotFarma.Domain.Tests/EtbotFarma.Domain.Tests.csproj" />
     <Project Path="tests/EtbotFarma.Application.Tests/EtbotFarma.Application.Tests.csproj" />
     <Project Path="tests/EtbotFarma.Api.IntegrationTests/EtbotFarma.Api.IntegrationTests.csproj" />
+    <Project Path="tests/EtbotFarma.Sdk.Tests/EtbotFarma.Sdk.Tests.csproj" />
   </Folder>
 </Solution>
