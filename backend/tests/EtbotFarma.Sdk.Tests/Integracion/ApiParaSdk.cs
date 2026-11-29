@@ -1,3 +1,4 @@
+using EtbotFarma.Api;
 using EtbotFarma.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 
