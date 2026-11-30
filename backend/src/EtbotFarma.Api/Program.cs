@@ -1,3 +1,4 @@
+
 using EtbotFarma.Api.Middleware;
 using EtbotFarma.Api.Seguridad;
 using EtbotFarma.Application;
@@ -24,26 +25,39 @@ public class Program
 
         // ---------- 1. Registrar servicios ----------
         builder.Services
-            .AddApplication()                              // CQRS (commands y queries)
-            .AddInfrastructure(builder.Configuration);     // BD, seguridad, servicios técnicos
+            .AddApplication()
+            .AddInfrastructure(builder.Configuration);
 
-        // Servicios de la capa Api que implementan interfaces de Application
+        // Servicios de la capa Api
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddScoped<ICookieSesionService, CookieSesionService>();   // HU-01: cookie segura
-        builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();               // quién hizo la petición
+        builder.Services.AddScoped<ICookieSesionService, CookieSesionService>();
+        builder.Services.AddScoped<IUsuarioActual, UsuarioActual>();
 
         builder.Services.AddControllers();
-        builder.Services.AddProblemDetails();              // Errores con formato estándar (RFC 7807)
+        builder.Services.AddProblemDetails();
         builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-        builder.Services.AddOpenApi();                     // Documento OpenAPI en /openapi/v1.json
+        builder.Services.AddOpenApi();
 
-        // HU-01: autenticación con la cookie de sesión
+        // ---------- 2. Configurar CORS ----------
+        builder.Services.AddCors(opciones =>
+        {
+            opciones.AddPolicy("Frontend", politica =>
+            {
+                politica
+                    .WithOrigins("https://etbotfarma-frontend.onrender.com")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .AllowCredentials();
+            });
+        });
+
+        // ---------- 3. Autenticación con cookie ----------
         builder.Services
             .AddAuthentication(SesionAuthenticationHandler.Esquema)
-            .AddScheme<AuthenticationSchemeOptions, SesionAuthenticationHandler>(SesionAuthenticationHandler.Esquema, null);
+            .AddScheme<AuthenticationSchemeOptions, SesionAuthenticationHandler>(
+                SesionAuthenticationHandler.Esquema, null);
 
-        // HU-01 criterio 5: TODO está protegido por defecto.
-        // Lo público se marca con [AllowAnonymous] (por ejemplo, iniciar sesión).
+        // Todo está protegido por defecto.
         builder.Services.AddAuthorization(opciones =>
         {
             opciones.FallbackPolicy = new AuthorizationPolicyBuilder()
@@ -53,7 +67,7 @@ public class Program
 
         var app = builder.Build();
 
-        // ---------- 2. Configurar el pipeline HTTP ----------
+        // ---------- 4. Configurar el pipeline HTTP ----------
         app.UseExceptionHandler();
 
         if (app.Environment.IsDevelopment())
@@ -66,24 +80,30 @@ public class Program
             app.UseHttpsRedirection();
         }
 
-        app.UseMiddleware<SinCacheMiddleware>();   // HU-02: el navegador no guarda respuestas en caché
+        app.UseMiddleware<SinCacheMiddleware>();
+
+        // Permitir peticiones desde el frontend publicado.
+        app.UseCors("Frontend");
 
         app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
 
-        // ---------- 3. Preparar la base de datos (administrador inicial) ----------
+        // ---------- 5. Preparar la base de datos ----------
         try
         {
             await app.Services.InicializarBaseDatosAsync();
         }
         catch (Exception ex)
         {
-            app.Logger.LogError(ex, "No se pudo conectar con la base de datos. Revisa appsettings.Local.json.");
+            app.Logger.LogError(
+                ex,
+                "No se pudo conectar con la base de datos. Revisa la configuración."
+            );
         }
 
-        // ---------- 4. Iniciar la aplicación ----------
+        // ---------- 6. Iniciar la aplicación ----------
         await app.RunAsync();
     }
 }
