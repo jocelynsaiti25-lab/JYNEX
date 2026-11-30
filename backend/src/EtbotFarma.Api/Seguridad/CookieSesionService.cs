@@ -1,3 +1,4 @@
+
 using EtbotFarma.Application.Common.Interfaces;
 
 namespace EtbotFarma.Api.Seguridad;
@@ -6,7 +7,7 @@ namespace EtbotFarma.Api.Seguridad;
 /// Implementa ICookieSesionService: escribe, lee y borra la cookie de sesión.
 ///   HttpOnly  → JavaScript no puede leerla (protege contra robo por XSS)
 ///   Secure    → solo viaja por HTTPS (los navegadores permiten localhost en desarrollo)
-///   SameSite  → no se envía desde otros sitios (protege contra CSRF)
+///   SameSite  → permite enviar la cookie entre el frontend y el backend.
 /// No tiene fecha de expiración: el servidor decide cuándo expira por inactividad.
 /// Vive en la capa Api porque las cookies son algo propio de HTTP.
 /// </summary>
@@ -19,7 +20,7 @@ public sealed class CookieSesionService(IHttpContextAccessor httpContextAccessor
     {
         HttpOnly = true,
         Secure = true,
-        SameSite = SameSiteMode.Strict,
+        SameSite = SameSiteMode.None,
         Path = "/",
         IsEssential = true
     };
